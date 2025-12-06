@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сесія моніторингу</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .session-container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 115px auto 20px;
+            min-height: calc(100vh - 90px);
+            position: relative;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto 1rem;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #webcam {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .overlay-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .status-bar {
+            background: #fff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .warning-status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            position: relative;
+        }
+
+        .violation-warning {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #dc3545;
+            font-weight: bold;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .violation-warning.active {
+            opacity: 1;
+        }
+
+        .warning-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .warning-0 {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .warning-1 {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .warning-2 {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .warning-3 {
+            background: #dc3545;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .controls button {
+            min-width: 180px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        .controls button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+        }
+
+        .controls button:disabled {
+            opacity: 0.6;
+            cursor: default;
+            box-shadow: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+
+        .session-phase {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1c396e;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-content">
+        <div class="site-title">
+            <img src="images/logo.jpg" alt="Наглядач" class="site-logo large">
+        </div>
+
+        <div class="header-buttons">
+            <button id="instruction-button">Інструкція</button>
+            <button class="button" onclick="window.location.href='history.html'">Історія</button>
+        </div>
+
+        <div class="user-info">
+            <strong id="username" style="color: #666; margin-right: 1rem;">Завантаження...</strong>
+            <button onclick="logoutUser()">Вихід</button>
+        </div>
+    </div>
+</header>
+<div class="container session-container">
+    <div id="instructionModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Інструкція</h2>
+            <ol style="margin: 0.5rem 0 0 1.5rem;">
+                <li>Натисніть "Почати сесію" для запуску</li>
+                <li>Дозвольте доступ до веб-камери</li>
+                <li>Пройдіть калібрування (дивість на точки по краях екрана)</li>
+                <li>Після калібрування почнеться моніторинг</li>
+                <li>Не відводьте погляд від екрана більше чем на 3 секунди</li>
+                <li>У вас є 3 спроби, після яких сесія завершиться</li>
+            </ol>
+        </div>
+    </div>
+
+    <h2>Сесія моніторингу</h2>
+
+    <div class="session-phase" id="sessionPhase">Очікування запуску</div>
+
+    <div id="alertContainer"></div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <span>Статус сесії:</span>
+            <strong id="sessionStatus">Не розпочата</strong>
+        </div>
+        <div class="status-item">
+            <span>Тривалість:</span>
+            <strong id="sessionDuration">00:00:00</strong>
+        </div>
+        <div class="warning-status-item">
+            <span>Попередження:</span>
+            <span class="violation-warning" id="violationWarning">Поверніть погляд! 0.0s</span>
+            <span class="warning-badge warning-0" id="warningCount">0 / 3</span>
+        </div>
+    </div>
+
+    <div class="video-container" id="videoContainer" style="display: none;">
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="overlay" class="overlay-canvas"></canvas>
+    </div>
+
+    <div class="controls">
+        <button id="startBtn" class="btn-success" onclick="startSession()">
+            Почати сесію
+        </button>
+        <button id="calibrateBtn" class="btn-secondary" onclick="startCalibration()" disabled>
+            Калібрування
+        </button>
+        <button id="endBtn" class="btn-danger" onclick="endSession()" disabled>
+            Закінчити сесію
+        </button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/face-detection.js"></script>
+<script src="js/session.js"></script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Історія сесій</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .header h1 {
+            margin: 0;
+            color: #667eea;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .filters {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .filter-group select {
+            padding: 0.5rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 2rem;
+            color: #4770bb;
+        }
+
+        .stat-card p {
+            margin: 0;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .sessions-table-container {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: linear-gradient(1deg, #5199c5 0%, #01446d 100%);
+            color: white;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-terminated {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-in-progress {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .warning-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .warnings-0 { background: #d4edda; color: #155724; }
+        .warnings-1 { background: #fff3cd; color: #856404; }
+        .warnings-2 { background: #f8d7da; color: #721c24; }
+        .warnings-3 { background: #dc3545; color: white; }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: #999;
+            font-size: 1.1rem;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        }
+    </style>
+</head>
+<body class="admin-page">
+<header>
+    <div class="header-content">
+         <div class="site-title">
+            <img src="images/logo.jpg" alt="Наглядач" class="site-logo large">
+        </div>
+
+        <div class="history-title">Історія сесій</div>
+
+        <div class="user-info">
+            <strong id="userName">Користувач</strong>
+            <button class="btn-outline" onclick="loadUserSessions()">Оновити</button>
+            <button class="button" onclick="window.location.href='session.html'">Назад</button>
+            <button class="button" onclick="logoutUser()">Вихід</button>
+        </div>
+    </div>
+</header>
+
+<div class="admin-layout">
+    <div class="stats-cards">
+        <div class="stat-card admin-card">
+            <h3 id="totalSessions">0</h3>
+            <p>Всього сесій</p>
+        </div>
+        <div class="stat-card admin-card">
+            <h3 id="completedSessions">0</h3>
+            <p>Завершено успішно</p>
+        </div>
+        <div class="stat-card admin-card">
+            <h3 id="terminatedSessions">0</h3>
+            <p>Перервано</p>
+        </div>
+        <div class="stat-card admin-card">
+            <h3 id="totalWarnings">0</h3>
+            <p>Всього попереджень</p>
+        </div>
+    </div>
+
+    <div class="filters admin-card">
+        <div class="filter-group">
+            <label>Статус</label>
+            <select id="filterStatus" onchange="applyFilters()">
+                <option value="all">Всі</option>
+                <option value="completed">Завершено</option>
+                <option value="terminated">Перервано</option>
+                <option value="in_progress">В процесі</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Попередження</label>
+            <select id="filterWarnings" onchange="applyFilters()">
+                <option value="all">Всі</option>
+                <option value="0">0 попереджень</option>
+                <option value="1">1 попередження</option>
+                <option value="2">2 попередження</option>
+                <option value="3">3 попередження</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="sessions-table-container admin-card">
+        <div id="loadingIndicator" class="loading">
+            Завантаження даних...
+        </div>
+
+        <div id="noDataIndicator" class="no-data" style="display: none;">
+            У вас поки немає сесій
+        </div>
+
+        <table id="sessionsTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th>Дата початку</th>
+                    <th>Тривалість</th>
+                    <th>Попередження</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody id="sessionsTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/auth.js"></script>
+<script src="js/history.js"></script>
+</body>
+</html>

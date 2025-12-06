@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Реєстрація</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem 0;
+        }
+
+        .auth-container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .auth-logo img {
+            height: 80px;
+            width: auto;
+            object-fit: contain;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+
+        .auth-container h2 {
+            margin-bottom: 1.5rem;
+            color: #1c396e;
+            font-size: 1.8rem;
+        }
+
+        .auth-container form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .auth-container input {
+            padding: 0.9rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .auth-container input:focus {
+            outline: none;
+            border-color: #004f7f;
+            box-shadow: 0 0 0 3px rgba(0, 79, 127, 0.1);
+        }
+
+        .auth-container button {
+            padding: 1rem;
+            background: linear-gradient(135deg, #004f7f 0%, #01446d 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .auth-container button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 79, 127, 0.3);
+        }
+
+        #message {
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 500;
+            min-height: 20px;
+        }
+
+        .auth-link {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .auth-link a {
+            color: #004f7f;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .auth-link a:hover {
+            color: #667eea;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-logo">
+            <img src="images/logo.jpg" alt="Наглядач">
+        </div>
+
+        <h2 style="color: #015d97">Реєстрація</h2>
+
+        <form id="registerForm">
+            <input type="text" id="username" placeholder="Ім'я користувача" required>
+            <input type="email" id="email" placeholder="Пошта" required>
+            <input type="password" id="password" placeholder="Пароль (мін. 6 символів)" required minlength="6">
+            <button type="submit">Зареєструватися</button>
+        </form>
+
+        <div id="message"></div>
+
+        <p class="auth-link">Вже є акаунт? <a href="login.html">Увійти</a></p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        window.addEventListener('load', function() {
+            document.getElementById('registerForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const username = document.getElementById('username').value;
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+
+                const messageDiv = document.getElementById('message');
+                messageDiv.textContent = 'Реєстрація...';
+                messageDiv.style.color = '#004f7f';
+
+                const result = await registerUser(email, password, username);
+
+                if (result.success) {
+                    messageDiv.textContent = 'Реєстрація успішна!';
+                    messageDiv.style.color = '#28a745';
+                    setTimeout(() => window.location.href = 'session.html', 1500);
+                } else {
+                    messageDiv.textContent = 'Помилка: ' + result.error;
+                    messageDiv.style.color = '#dc3545';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
